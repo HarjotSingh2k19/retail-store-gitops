@@ -92,3 +92,8 @@ solace:
     limits:
       cpu: "2"
       memory: "2Gi"
+extensions:
+  # Images are built locally and loaded into kind (see extensions/README.md).
+  bridge:
+    image: retail-store-solace-bridge
+    tag: local
