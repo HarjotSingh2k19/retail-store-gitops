@@ -97,3 +97,9 @@ extensions:
   bridge:
     image: retail-store-solace-bridge
     tag: local
+  notifier:
+    image: retail-store-order-notifier
+    tag: local
+  analytics:
+    image: retail-store-sales-analytics
+    tag: local
