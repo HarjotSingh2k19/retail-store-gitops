@@ -87,8 +87,9 @@ Place orders through the store UI (forward the UI with `kubectl -n retail port-f
 
 | Symptom | Likely cause |
 | --- | --- |
+| `ImagePullBackOff` with `no match for platform in manifest` on store pods | The published `:6` store images are amd64-only. On Apple Silicon, load arm64 images into kind and pass `--set ui.tag=<tag> --set catalog.tag=<tag> --set cart.tag=<tag> --set orders.tag=<tag> --set checkout.tag=<tag>`. |
 | Solace pod not Ready for minutes | Normal under emulation on Apple Silicon. Check `kubectl -n retail logs deploy/solace`. |
-| Solace pod OOMKilled or restarting | Docker Desktop memory too low. Raise it to 6 GB or more. The broker needs a 2.42 GiB memory limit at minimum (the chart sets 3 GiB). |
+| Solace pod OOMKilled or restarting, or log says `POST Violation ... cgroup virtual memory required` | Docker Desktop memory too low. Raise it to 6 GB or more. The broker needs a 2.42 GiB memory limit at minimum (the chart sets 3 GiB). |
 | `ErrImageNeverPull` on bridge or consumers | Images were not loaded. Re-run `scripts/build-and-load-extensions.sh`. |
 | Consumers log "Solace/queue not ready" | The `solace-setup` Job has not finished. `kubectl -n retail logs job/solace-setup`. |
 | No events in Solace | Check `orders` has `RETAIL_ORDERS_MESSAGING_PROVIDER=rabbitmq` and restarted after enabling. |
