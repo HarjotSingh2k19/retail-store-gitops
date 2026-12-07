@@ -68,6 +68,7 @@ def retry(what, fn, delay=5):
 
 def connect_solace():
     from solace.messaging.messaging_service import MessagingService
+    from solace.messaging.config.solace_properties.message_properties import PERSISTENT_DMQ_ELIGIBLE
     from solace.messaging.resources.topic import Topic
 
     props = {
@@ -83,7 +84,12 @@ def connect_solace():
     log.info("Connected to Solace at %s", props["solace.messaging.transport.host"])
 
     def publish(topic, payload):
-        message = service.message_builder().build(payload)
+        # DMQ-eligible so rejected/over-redelivered messages land in retail-dmq.
+        message = (
+            service.message_builder()
+            .with_property(PERSISTENT_DMQ_ELIGIBLE, True)
+            .build(payload)
+        )
         publisher.publish_await_acknowledgement(message, Topic.of(topic), PUBLISH_TIMEOUT_MS)
 
     return service, publisher, publish
