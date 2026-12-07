@@ -91,7 +91,7 @@ solace:
       memory: "1Gi"
     limits:
       cpu: "2"
-      memory: "2Gi"
+      memory: "3Gi"
 extensions:
   # Images are built locally and loaded into kind (see extensions/README.md).
   bridge:

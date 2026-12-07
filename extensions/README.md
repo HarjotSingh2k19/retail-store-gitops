@@ -31,7 +31,7 @@ Event contract: [docs/asyncapi.yaml](../docs/asyncapi.yaml).
 
 ## Requirements
 
-- Docker Desktop with about 4 GB free memory (the Solace broker needs about 2 GB).
+- Docker Desktop with about 4 GB or more free memory (the Solace broker needs about 2.5 GB; the broker refuses to start with a lower memory limit).
 - `kind`, `kubectl`, `helm`.
 - On Apple Silicon the Solace image is amd64-only and runs under emulation. Expect a start-up of several minutes.
 
@@ -88,7 +88,7 @@ Place orders through the store UI (forward the UI with `kubectl -n retail port-f
 | Symptom | Likely cause |
 | --- | --- |
 | Solace pod not Ready for minutes | Normal under emulation on Apple Silicon. Check `kubectl -n retail logs deploy/solace`. |
-| Solace pod OOMKilled or restarting | Docker Desktop memory too low. Raise it to 6 GB or more. |
+| Solace pod OOMKilled or restarting | Docker Desktop memory too low. Raise it to 6 GB or more. The broker needs a 2.42 GiB memory limit at minimum (the chart sets 3 GiB). |
 | `ErrImageNeverPull` on bridge or consumers | Images were not loaded. Re-run `scripts/build-and-load-extensions.sh`. |
 | Consumers log "Solace/queue not ready" | The `solace-setup` Job has not finished. `kubectl -n retail logs job/solace-setup`. |
 | No events in Solace | Check `orders` has `RETAIL_ORDERS_MESSAGING_PROVIDER=rabbitmq` and restarted after enabling. |
