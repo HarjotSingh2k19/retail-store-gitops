@@ -63,7 +63,13 @@ Under *Queues* you should see `notifications-queue`, `analytics-queue` and `reta
 Place orders through the store UI (forward the UI with `kubectl -n retail port-forward svc/ui 8888:8080`, then open http://localhost:8888).
 
 1. **Happy path.** Place an order, then run `kubectl -n retail logs deploy/order-notifier` and `deploy/sales-analytics`. Both log it. The `solace-bridge` logs show the topic `retail/orders/created/v1/<id>`.
-2. **Topic filtering.** Cancelled events reach only `order-notifier`, because `analytics-queue` subscribes to `retail/orders/created/>`.
+2. **Topic filtering.** Cancelled events reach only `order-notifier`, because `analytics-queue` subscribes to `retail/orders/created/>`. The store app defines `OrderCancelledEvent` but never publishes it, so inject one to demo this:
+   ```bash
+   kubectl -n retail run inj --rm -i --restart=Never --image=curlimages/curl:8.11.1 --command -- \
+     curl -s -u guest:guest -X POST http://rabbitmq:15672/api/exchanges/%2F/orders-exchange/publish \
+     -H 'content-type: application/json' \
+     -d '{"properties":{"headers":{"__TypeId__":"com.amazon.sample.events.orders.OrderCancelledEvent"}},"routing_key":"","payload":"{\"order\":{\"id\":\"cancel-1\"}}","payload_encoding":"string"}'
+   ```
 3. **Resilience.**
    ```bash
    kubectl -n retail scale deploy/order-notifier --replicas=0
@@ -88,6 +94,7 @@ Place orders through the store UI (forward the UI with `kubectl -n retail port-f
 | Symptom | Likely cause |
 | --- | --- |
 | `ImagePullBackOff` with `no match for platform in manifest` on store pods | The published `:6` store images are amd64-only. On Apple Silicon, load arm64 images into kind and pass `--set ui.tag=<tag> --set catalog.tag=<tag> --set cart.tag=<tag> --set orders.tag=<tag> --set checkout.tag=<tag>`. |
+| Store pods restart repeatedly (liveness probe, exit 137) and `kubectl` times out | Docker Desktop is out of CPU or memory, mostly from the emulated Solace broker. Raise Docker resources (6 GB or more, 6 CPUs), or temporarily `kubectl -n retail scale deploy/ui deploy/cart deploy/catalog --replicas=0`. |
 | Solace pod not Ready for minutes | Normal under emulation on Apple Silicon. Check `kubectl -n retail logs deploy/solace`. |
 | Solace pod OOMKilled or restarting, or log says `POST Violation ... cgroup virtual memory required` | Docker Desktop memory too low. Raise it to 6 GB or more. The broker needs a 2.42 GiB memory limit at minimum (the chart sets 3 GiB). |
 | `ErrImageNeverPull` on bridge or consumers | Images were not loaded. Re-run `scripts/build-and-load-extensions.sh`. |
