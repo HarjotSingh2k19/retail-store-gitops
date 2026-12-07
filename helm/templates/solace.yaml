@@ -1,0 +1,106 @@
+{{- if .Values.solace.enabled }}
+apiVersion: v1
+kind: Secret
+metadata:
+  name: solace-credentials
+  namespace: {{ .Values.namespace }}
+type: Opaque
+stringData:
+  adminUsername: {{ .Values.solace.adminUsername | quote }}
+  adminPassword: {{ .Values.solace.adminPassword | quote }}
+  clientUsername: {{ .Values.solace.clientUsername | quote }}
+  clientPassword: {{ .Values.solace.clientPassword | quote }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: solace
+  namespace: {{ .Values.namespace }}
+  labels:
+    app: solace
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: solace
+  template:
+    metadata:
+      labels:
+        app: solace
+    spec:
+      containers:
+        - name: solace
+          image: {{ .Values.solace.image | quote }}
+          ports:
+            - name: smf
+              containerPort: 55555
+            - name: semp
+              containerPort: 8080
+            - name: rest
+              containerPort: 9000
+            - name: mqtt
+              containerPort: 1883
+          env:
+            - name: username_admin_globalaccesslevel
+              value: admin
+            - name: username_admin_password
+              valueFrom:
+                secretKeyRef:
+                  name: solace-credentials
+                  key: adminPassword
+            - name: system_scaling_maxconnectioncount
+              value: "100"
+          volumeMounts:
+            - name: dshm
+              mountPath: /dev/shm
+          resources:
+            requests:
+              cpu: {{ .Values.solace.resources.requests.cpu | quote }}
+              memory: {{ .Values.solace.resources.requests.memory | quote }}
+            limits:
+              cpu: {{ .Values.solace.resources.limits.cpu | quote }}
+              memory: {{ .Values.solace.resources.limits.memory | quote }}
+          # The amd64 image runs under emulation on Apple Silicon, so startup is slow.
+          readinessProbe:
+            httpGet:
+              path: /health-check/guaranteed-active
+              port: 5550
+            initialDelaySeconds: 60
+            periodSeconds: 10
+            failureThreshold: 30
+          livenessProbe:
+            tcpSocket:
+              port: 55555
+            initialDelaySeconds: 240
+            periodSeconds: 30
+            failureThreshold: 10
+      volumes:
+        - name: dshm
+          emptyDir:
+            medium: Memory
+            sizeLimit: 1Gi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: solace
+  namespace: {{ .Values.namespace }}
+spec:
+  selector:
+    app: solace
+  ports:
+    - name: smf
+      port: 55555
+      targetPort: smf
+    - name: semp
+      port: 8080
+      targetPort: semp
+    - name: rest
+      port: 9000
+      targetPort: rest
+    - name: mqtt
+      port: 1883
+      targetPort: mqtt
+{{- end }}
