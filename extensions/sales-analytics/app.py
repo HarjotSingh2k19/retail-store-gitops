@@ -62,6 +62,7 @@ def run():
             receiver = (
                 service.create_persistent_message_receiver_builder()
                 .with_missing_resources_creation_strategy(MissingResourcesCreationStrategy.DO_NOT_CREATE)
+                .with_required_message_outcome_support(Outcome.REJECTED)
                 .build(Queue.durable_exclusive_queue(queue_name))
             )
             receiver.start()
