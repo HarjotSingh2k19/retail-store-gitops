@@ -1,0 +1,82 @@
+{{- if .Values.solace.enabled }}
+# Broker configuration as code: creates the dead-message queue, the two consumer
+# queues and their topic subscriptions through the Solace SEMP v2 REST API.
+# Safe to run repeatedly: "already exists" responses are treated as success.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: solace-setup-script
+  namespace: {{ .Values.namespace }}
+data:
+  setup.sh: |
+    #!/bin/sh
+    set -eu
+    BASE="http://solace:8080/SEMP/v2/config/msgVpns/${VPN}"
+    AUTH="${ADMIN_USER}:${ADMIN_PASSWORD}"
+
+    echo "Waiting for the Solace SEMP API..."
+    i=0
+    until curl -sf -u "$AUTH" "http://solace:8080/SEMP/v2/config/about/api" >/dev/null; do
+      i=$((i+1))
+      [ "$i" -gt 120 ] && { echo "SEMP not reachable"; exit 1; }
+      sleep 5
+    done
+
+    # post PATH JSON : create a resource; OK if it already exists.
+    post() {
+      code=$(curl -s -o /tmp/resp -w '%{http_code}' -u "$AUTH" \
+        -H 'Content-Type: application/json' -X POST -d "$2" "$BASE$1")
+      if [ "$code" = "200" ]; then echo "created $1"; return 0; fi
+      if grep -q ALREADY_EXISTS /tmp/resp; then echo "exists  $1"; return 0; fi
+      echo "FAILED $1 (HTTP $code)"; cat /tmp/resp; return 1
+    }
+
+    # The dead-message queue must exist before queues that reference it.
+    post /queues '{"queueName":"retail-dmq","accessType":"exclusive","permission":"consume","ingressEnabled":true,"egressEnabled":true,"maxMsgSpoolUsage":100}'
+
+    for q in notifications-queue analytics-queue; do
+      post /queues '{"queueName":"'$q'","accessType":"exclusive","permission":"consume","ingressEnabled":true,"egressEnabled":true,"maxMsgSpoolUsage":100,"maxRedeliveryCount":3,"deadMsgQueue":"retail-dmq"}'
+    done
+
+    post /queues/notifications-queue/subscriptions '{"subscriptionTopic":"retail/orders/>"}'
+    post /queues/analytics-queue/subscriptions '{"subscriptionTopic":"retail/orders/created/>"}'
+    echo "Solace queues configured."
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: solace-setup
+  namespace: {{ .Values.namespace }}
+  annotations:
+    "helm.sh/hook": post-install,post-upgrade
+    "helm.sh/hook-delete-policy": before-hook-creation
+spec:
+  backoffLimit: 4
+  template:
+    spec:
+      restartPolicy: OnFailure
+      containers:
+        - name: setup
+          image: curlimages/curl:8.11.1
+          command: ["sh", "/scripts/setup.sh"]
+          env:
+            - name: VPN
+              value: {{ .Values.solace.vpn | quote }}
+            - name: ADMIN_USER
+              valueFrom:
+                secretKeyRef:
+                  name: solace-credentials
+                  key: adminUsername
+            - name: ADMIN_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: solace-credentials
+                  key: adminPassword
+          volumeMounts:
+            - name: script
+              mountPath: /scripts
+      volumes:
+        - name: script
+          configMap:
+            name: solace-setup-script
+{{- end }}
