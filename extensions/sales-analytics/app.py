@@ -7,6 +7,8 @@ behaviour as order-notifier. State is in memory (demo only).
 import json
 import logging
 import os
+import signal
+import sys
 import time
 
 log = logging.getLogger("sales-analytics")
@@ -81,8 +83,13 @@ def run():
 
     receiver.receive_async(Handler())
     log.info("Consuming from queue %s", queue_name)
-    while True:
-        time.sleep(60)
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))  # PID 1 ignores SIGTERM by default
+    try:
+        while True:
+            time.sleep(60)
+    finally:
+        receiver.terminate()
+        service.disconnect()
 
 
 if __name__ == "__main__":

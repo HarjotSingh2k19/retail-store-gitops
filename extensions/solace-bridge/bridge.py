@@ -12,6 +12,8 @@ never dropped between the two brokers.
 import json
 import logging
 import os
+import signal
+import sys
 import time
 
 log = logging.getLogger("solace-bridge")
@@ -122,6 +124,7 @@ def connect_rabbit():
 
 def main():
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))  # PID 1 ignores SIGTERM by default
     while True:
         service, publisher, publish = retry("Solace", connect_solace)
         conn, channel, queue = retry("RabbitMQ", connect_rabbit)
