@@ -1,0 +1,45 @@
+asyncapi: 2.6.0
+info:
+  title: Retail Store Order Events
+  version: 1.0.0
+  description: Order events published to Solace by solace-bridge.
+servers:
+  local:
+    url: solace.retail.svc.cluster.local:55555
+    protocol: smf
+    description: Local kind cluster, message VPN "default".
+channels:
+  retail/orders/created/v1/{orderId}:
+    parameters:
+      orderId:
+        description: Order id.
+        schema:
+          type: string
+    subscribe:
+      summary: A new order was created.
+      message:
+        $ref: '#/components/messages/OrderEvent'
+  retail/orders/cancelled/v1/{orderId}:
+    parameters:
+      orderId:
+        description: Order id.
+        schema:
+          type: string
+    subscribe:
+      summary: An order was cancelled.
+      message:
+        $ref: '#/components/messages/OrderEvent'
+components:
+  messages:
+    OrderEvent:
+      contentType: application/json
+      payload:
+        type: object
+        required: [order]
+        properties:
+          order:
+            type: object
+            required: [id]
+            properties:
+              id:
+                type: string

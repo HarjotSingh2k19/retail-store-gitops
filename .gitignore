@@ -14,3 +14,9 @@ helm/.helmignore
 
 # Ansible
 *.retrydevops/ansible/inventory.ini
+
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/

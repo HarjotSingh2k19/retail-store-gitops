@@ -54,3 +54,52 @@ checkout:
     limits:
       cpu: "200m"
       memory: "256Mi"
+
+# ---------------------------------------------------------------------------
+# Solace messaging extension (local kind only). See extensions/README.md.
+# Everything below is off by default so the base deployment is unchanged.
+# Enable with: --set messaging.enabled=true --set solace.enabled=true
+# Credentials are LOCAL DEV DEFAULTS, never use them anywhere shared.
+# ---------------------------------------------------------------------------
+messaging:
+  # Switches orders to the existing RabbitMQ provider and deploys RabbitMQ.
+  enabled: false
+rabbitmq:
+  image: rabbitmq:3.13-management-alpine
+  username: guest
+  password: guest
+  resources:
+    requests:
+      cpu: "100m"
+      memory: "256Mi"
+    limits:
+      cpu: "500m"
+      memory: "512Mi"
+solace:
+  # Deploys the Solace broker. Requires messaging.enabled=true to receive events.
+  enabled: false
+  image: solace/solace-pubsub-standard:latest
+  adminUsername: admin
+  adminPassword: admin
+  # Messaging client used by bridge and consumers (default VPN).
+  vpn: default
+  clientUsername: default
+  clientPassword: default
+  resources:
+    requests:
+      cpu: "500m"
+      memory: "1Gi"
+    limits:
+      cpu: "2"
+      memory: "3Gi"
+extensions:
+  # Images are built locally and loaded into kind (see extensions/README.md).
+  bridge:
+    image: retail-store-solace-bridge
+    tag: local
+  notifier:
+    image: retail-store-order-notifier
+    tag: local
+  analytics:
+    image: retail-store-sales-analytics
+    tag: local

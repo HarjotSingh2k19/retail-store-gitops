@@ -21,6 +21,7 @@
 - [Infrastructure (Terraform)](#-infrastructure-terraform)
 - [Configuration (Ansible)](#-configuration-ansible)
 - [Rollback Guide](#-rollback-guide)
+- [Solace Messaging Extension (Optional)](#-solace-messaging-extension-optional)
 
 ---
 
@@ -460,6 +461,20 @@ ssh -i ~/.ssh/gitops-factory-key.pem \
   "kubectl port-forward svc/monitoring-grafana 3000:80 -n monitoring --address 127.0.0.1"
 
 # Import dashboards: 6417 (K8s Cluster) and 1860 (Node Exporter)
+```
+
+---
+
+## 📨 Solace Messaging Extension (Optional)
+
+An opt-in, event-driven add-on: order events flow from the orders service through RabbitMQ and a small bridge into a **Solace PubSub+** broker, where two services consume them from durable queues with a dead-message queue. Runs on a local kind cluster, off by default.
+
+- Guide, architecture and demo script: [extensions/README.md](extensions/README.md)
+- Event contract: [docs/asyncapi.yaml](docs/asyncapi.yaml)
+- Why a bridge: [docs/ADR-001-solace-bridge.md](docs/ADR-001-solace-bridge.md)
+
+```bash
+helm upgrade --install retail helm --set messaging.enabled=true --set solace.enabled=true
 ```
 
 ---
