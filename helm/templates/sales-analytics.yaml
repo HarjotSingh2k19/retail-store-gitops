@@ -16,6 +16,8 @@ spec:
       labels:
         app: sales-analytics
     spec:
+      # Service-link env vars (e.g. RABBITMQ_PORT=tcp://...) would clash with our own settings.
+      enableServiceLinks: false
       containers:
         - name: sales-analytics
           image: "{{ .Values.extensions.analytics.image }}:{{ .Values.extensions.analytics.tag }}"

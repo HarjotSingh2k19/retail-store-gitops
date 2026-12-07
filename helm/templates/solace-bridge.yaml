@@ -16,6 +16,8 @@ spec:
       labels:
         app: solace-bridge
     spec:
+      # Service-link env vars (e.g. RABBITMQ_PORT=tcp://...) would clash with our own settings.
+      enableServiceLinks: false
       containers:
         - name: solace-bridge
           image: "{{ .Values.extensions.bridge.image }}:{{ .Values.extensions.bridge.tag }}"
